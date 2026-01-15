@@ -5,7 +5,115 @@ import type React from "react"
 import { motion } from "framer-motion"
 import { useInView } from "framer-motion"
 import { useRef, useState, useCallback } from "react"
-import { Zap } from "lucide-react"
+import { Zap, Volume2, VolumeX } from "lucide-react"
+
+const useGameSounds = () => {
+  const audioContextRef = useRef<AudioContext | null>(null)
+  const [soundEnabled, setSoundEnabled] = useState(true)
+
+  const initAudio = useCallback(() => {
+    if (!audioContextRef.current) {
+      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)()
+    }
+    if (audioContextRef.current.state === "suspended") {
+      audioContextRef.current.resume()
+    }
+    return audioContextRef.current
+  }, [])
+
+  const playMoveSound = useCallback(() => {
+    if (!soundEnabled) return
+    const ctx = initAudio()
+    if (!ctx) return
+
+    const oscillator = ctx.createOscillator()
+    const gainNode = ctx.createGain()
+
+    oscillator.connect(gainNode)
+    gainNode.connect(ctx.destination)
+
+    oscillator.type = "sine"
+    oscillator.frequency.setValueAtTime(400, ctx.currentTime)
+    oscillator.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.1)
+
+    gainNode.gain.setValueAtTime(0.3, ctx.currentTime)
+    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1)
+
+    oscillator.start(ctx.currentTime)
+    oscillator.stop(ctx.currentTime + 0.1)
+  }, [soundEnabled, initAudio])
+
+  const playScoreSound = useCallback(() => {
+    if (!soundEnabled) return
+    const ctx = initAudio()
+    if (!ctx) return
+
+    const oscillator = ctx.createOscillator()
+    const gainNode = ctx.createGain()
+
+    oscillator.connect(gainNode)
+    gainNode.connect(ctx.destination)
+
+    oscillator.type = "sine"
+    oscillator.frequency.setValueAtTime(523, ctx.currentTime)
+    oscillator.frequency.setValueAtTime(659, ctx.currentTime + 0.1)
+    oscillator.frequency.setValueAtTime(784, ctx.currentTime + 0.2)
+
+    gainNode.gain.setValueAtTime(0.3, ctx.currentTime)
+    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3)
+
+    oscillator.start(ctx.currentTime)
+    oscillator.stop(ctx.currentTime + 0.3)
+  }, [soundEnabled, initAudio])
+
+  const playStreakSound = useCallback(() => {
+    if (!soundEnabled) return
+    const ctx = initAudio()
+    if (!ctx) return
+
+    const notes = [523, 659, 784, 1047]
+    notes.forEach((freq, i) => {
+      const oscillator = ctx.createOscillator()
+      const gainNode = ctx.createGain()
+
+      oscillator.connect(gainNode)
+      gainNode.connect(ctx.destination)
+
+      oscillator.type = "sine"
+      oscillator.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1)
+
+      gainNode.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.1)
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.1 + 0.15)
+
+      oscillator.start(ctx.currentTime + i * 0.1)
+      oscillator.stop(ctx.currentTime + i * 0.1 + 0.15)
+    })
+  }, [soundEnabled, initAudio])
+
+  const playStartSound = useCallback(() => {
+    if (!soundEnabled) return
+    const ctx = initAudio()
+    if (!ctx) return
+
+    const oscillator = ctx.createOscillator()
+    const gainNode = ctx.createGain()
+
+    oscillator.connect(gainNode)
+    gainNode.connect(ctx.destination)
+
+    oscillator.type = "triangle"
+    oscillator.frequency.setValueAtTime(300, ctx.currentTime)
+    oscillator.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.2)
+
+    gainNode.gain.setValueAtTime(0.3, ctx.currentTime)
+    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25)
+
+    oscillator.start(ctx.currentTime)
+    oscillator.stop(ctx.currentTime + 0.25)
+  }, [soundEnabled, initAudio])
+
+  return { playMoveSound, playScoreSound, playStreakSound, playStartSound, soundEnabled, setSoundEnabled, initAudio }
+}
 
 export default function MiniGame() {
   const ref = useRef(null)
@@ -15,15 +123,21 @@ export default function MiniGame() {
   const [targetPosition, setTargetPosition] = useState({ x: 50, y: 50 })
   const [streak, setStreak] = useState(0)
 
+  const { playMoveSound, playScoreSound, playStreakSound, playStartSound, soundEnabled, setSoundEnabled, initAudio } =
+    useGameSounds()
+
   const moveTarget = useCallback(() => {
     setTargetPosition({
       x: Math.random() * 80 + 10,
       y: Math.random() * 70 + 15,
     })
-  }, [])
+    playMoveSound()
+  }, [playMoveSound])
 
   const handleClick = () => {
     if (!isPlaying) {
+      initAudio()
+      playStartSound()
       setIsPlaying(true)
       setScore(0)
       setStreak(0)
@@ -34,8 +148,16 @@ export default function MiniGame() {
 
   const handleTargetClick = (e: React.MouseEvent) => {
     e.stopPropagation()
+    const newStreak = streak + 1
+
+    if (newStreak % 5 === 0) {
+      playStreakSound()
+    } else {
+      playScoreSound()
+    }
+
     setScore((prev) => prev + 1 + Math.floor(streak / 5))
-    setStreak((prev) => prev + 1)
+    setStreak(newStreak)
     moveTarget()
   }
 
@@ -65,8 +187,21 @@ export default function MiniGame() {
             <div className="text-xs md:text-sm text-muted-foreground">
               Score: <span className="text-foreground font-bold text-base md:text-lg">{score}</span>
             </div>
-            <div className="text-xs md:text-sm text-muted-foreground">
-              Streak: <span className="text-primary font-bold">{streak}</span>
+            <div className="flex items-center gap-4">
+              <div className="text-xs md:text-sm text-muted-foreground">
+                Streak: <span className="text-primary font-bold">{streak}</span>
+              </div>
+              <button
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className="p-2 rounded-lg bg-background/50 border border-border hover:bg-background/80 transition-colors"
+                aria-label={soundEnabled ? "Mute sounds" : "Enable sounds"}
+              >
+                {soundEnabled ? (
+                  <Volume2 className="w-4 h-4 text-primary" />
+                ) : (
+                  <VolumeX className="w-4 h-4 text-muted-foreground" />
+                )}
+              </button>
             </div>
           </div>
 

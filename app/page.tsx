@@ -7,10 +7,14 @@ import PhotoGallery from "@/components/photo-gallery"
 import MiniGame from "@/components/mini-game"
 import ContactSection from "@/components/contact-section"
 import Footer from "@/components/footer"
+import AIChatbot from "@/components/ai-chatbot"
+import { PWAInstaller } from "@/components/pwa-installer"
+import ThemeToggle from "@/components/theme-toggle"
 
 export default function Home() {
   return (
     <main className="min-h-screen bg-background overflow-x-hidden">
+      <ThemeToggle />
       <HeroSection />
       <AboutSection />
       <SkillsSection />
@@ -20,6 +24,8 @@ export default function Home() {
       <MiniGame />
       <ContactSection />
       <Footer />
+      <AIChatbot />
+      <PWAInstaller />
     </main>
   )
 }

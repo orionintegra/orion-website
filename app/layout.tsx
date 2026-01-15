@@ -14,6 +14,12 @@ export const metadata: Metadata = {
   generator: "v0.app",
   keywords: ["Network Engineer", "IT Infrastructure", "AI Surveillance", "Linux Server", "CCTV"],
   authors: [{ name: "Md Shahnawaz" }],
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Shahnawaz Portfolio",
+  },
   openGraph: {
     title: "Md Shahnawaz | Network Engineer",
     description: "Network Engineer | IT Infrastructure | AI Surveillance",
@@ -36,6 +42,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
+      <head>
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-192.jpg" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+      </head>
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} font-sans antialiased bg-background text-foreground`}
       >
